@@ -6,7 +6,7 @@ _Last updated: 2026-12-09_
 - **Milestones:** M0 spike, M1 setup wizard, and M2 (sign-in terminal, Windows Job Object), plus a browser fallback and packaging, are done on macOS arm64. The plan is `docs/research/plan.md`.
 - **Name:** renamed from "Career Desk" to "career-ops desk" at the user's request. **Blocker for public release:** upstream TRADEMARK.md requires written permission for a product name containing "career-ops" (hi@santifer.io).
 - **Identifier:** still `app.careerdesk.desktop`, so existing app data was kept. Changing it moves the 1.6 GB app data folder.
-- **Repo:** private GitHub repo `AnkitParekh007/career-ops-desk`.
+- **Repo:** public GitHub repo `AnkitParekh007/career-ops-desk` (made public 2026-12-10 at the user's request; history scanned clean first).
 - **Upstream pin:** `career-ops-v1.41.0` = `22a615dd3907d924bbb2995dbe76f64056a73f2e` (web 0.19.0).
 - **Toolchain:** Rust 1.99.1, Tauri 2.13, portable-pty 0.9, windows-sys 0.60, base64 0.22, @xterm/xterm 5.5.0, @xterm/addon-fit 0.10.0.
 
@@ -91,4 +91,4 @@ _Last updated: 2026-12-09_
 - Posted Discussion #8919 (Proposals), mentioning @santifer: https://github.com/career-ops-hq/career-ops/discussions/8919. It asks where the app should live (core, plugin or separate project), for permission to use the name and brand colours, and for the preferred first PR.
 - No upstream PR yet. CONTRIBUTING requires an approved issue for features, and in #1522 the maintainer routed desktop apps to Discussions. Wait for the maintainer's answer.
 - Follow-up + trademark email sent to hi@santifer.io on 2026-12-10 (text in `docs/outreach/trademark-email-draft.md`).
-- LICENSE (MIT) added. Keep the repo private until the naming answer.
+- LICENSE (MIT) added. Repo made public 2026-12-10 before the naming answer, at the user's request; rename if the maintainer declines.
