@@ -12,6 +12,8 @@
 ![macOS | Windows](https://img.shields.io/badge/macOS%20%7C%20Windows-supported-dd7627)
 ![License: MIT](https://img.shields.io/badge/license-MIT-dd7627)
 
+**[Website & docs](https://ankitparekh007.github.io/career-ops-desk/)** · [Download](https://ankitparekh007.github.io/career-ops-desk/download.html) · [Quick start](https://ankitparekh007.github.io/career-ops-desk/docs/)
+
 <img src="docs/images/main.jpg" width="860" alt="career-ops running inside the career-ops desk window">
 
 </div>
@@ -278,6 +280,10 @@ Every engine process gets `CAREER_OPS_ROOT` (your data folder), `PLAYWRIGHT_SKIP
 │   └── README.md                 # detailed technical notes for the app
 ├── .github/workflows/
 │   └── desktop-build.yml         # macOS + Windows installers, smoke test, optional signing
+│   └── pages.yml                 # builds site/ and deploys it to GitHub Pages
+├── site/                         # website + docs (GitHub Pages), zero-dependency build.mjs
+│   ├── build.mjs
+│   └── src/{pages,partials,assets}
 ├── docs/
 │   ├── images/                   # screenshots used here
 │   ├── research/                 # original research + implementation plan

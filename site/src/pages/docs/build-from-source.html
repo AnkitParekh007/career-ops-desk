@@ -1,0 +1,51 @@
+<!--meta {"title": "Build from source · career-ops desk docs", "description": "Build career-ops desk yourself, run it in development, and produce signed installers with GitHub Actions.", "layout": "docs", "nav": "docs"} -->
+<p class="eyebrow">Under the hood</p>
+<h1>Build from source</h1>
+<p class="lede">You need Rust (stable) and Node 22.13 or later. A first build takes a few minutes while Rust compiles the dependencies.</p>
+
+<h2>Get the code</h2>
+<pre><code><span class="ps">$ </span>git clone {{repo}}.git</code>
+<code><span class="ps">$ </span>cd career-ops-desk/app</code>
+<code><span class="ps">$ </span>npm install</code></pre>
+
+<h2>Run in development</h2>
+<pre><code><span class="ps">$ </span>npx tauri dev</code></pre>
+<p>Two optional overrides help while developing:</p>
+<ul>
+  <li><code>CAREER_DESK_ENGINE_DIR</code>: use an existing career-ops checkout instead of the app's own.</li>
+  <li><code>CAREER_DESK_NODE</code>: use a specific Node binary.</li>
+</ul>
+
+<h2>Build an installer</h2>
+<h3>macOS</h3>
+<pre><code><span class="ps">$ </span>CI=true npx tauri build --bundles dmg</code></pre>
+<p><code>CI=true</code> skips the Finder styling step, which otherwise waits on an Automation permission prompt. The DMG is written to <code>app/src-tauri/target/release/bundle/dmg/</code>.</p>
+<h3>Windows</h3>
+<pre><code><span class="ps">&gt; </span>npx tauri build --bundles nsis</code></pre>
+<p>You need the Visual Studio C++ Build Tools. The installer is written to <code>app\src-tauri\target\release\bundle\nsis\</code>.</p>
+
+<h2>Build with GitHub Actions</h2>
+<p>The <code>desktop-build</code> workflow builds the macOS DMGs (Apple silicon and Intel) and the Windows installer on GitHub's machines. Then it installs the Windows build silently, launches it and checks that nothing is left running after it's killed.</p>
+<ol class="step-list">
+  <li>Fork the repository.</li>
+  <li>Open <strong>Actions → desktop-build → Run workflow</strong>, and choose <code>all</code>, <code>windows</code> or <code>macos</code>.</li>
+  <li>Download the installers from the finished run's <strong>Artifacts</strong>.</li>
+</ol>
+<p>Pushing a tag that starts with <code>desk-v</code> runs the same workflow.</p>
+
+<h2>Signing</h2>
+<p>Add these repository secrets and the same workflow produces signed installers. Without them it builds unsigned ones.</p>
+<table>
+  <thead><tr><th>Platform</th><th>Secrets</th></tr></thead>
+  <tbody>
+    <tr><td>macOS</td><td><code>APPLE_CERTIFICATE</code>, <code>APPLE_CERTIFICATE_PASSWORD</code>, <code>APPLE_SIGNING_IDENTITY</code>, and for notarisation <code>APPLE_ID</code>, <code>APPLE_PASSWORD</code>, <code>APPLE_TEAM_ID</code></td></tr>
+    <tr><td>Windows</td><td><code>WINDOWS_CERTIFICATE</code> (base64 .pfx), <code>WINDOWS_CERTIFICATE_PASSWORD</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Project layout</h2>
+<pre><code>app/ui/index.html          <span class="cm"># setup wizard (vanilla JS)</span></code>
+<code>app/ui/vendor/xterm/       <span class="cm"># xterm.js, bundled for offline use</span></code>
+<code>app/src-tauri/src/         <span class="cm"># lib · provision · engine · pty · proc · settings</span></code>
+<code>.github/workflows/         <span class="cm"># installers + this website</span></code>
+<code>site/                      <span class="cm"># this website (zero-dependency build)</span></code></pre>

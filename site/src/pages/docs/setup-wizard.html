@@ -1,0 +1,32 @@
+<!--meta {"title": "The setup wizard · career-ops desk docs", "description": "Every step of the career-ops desk setup wizard: what it does, what it downloads and what it changes.", "layout": "docs", "nav": "docs"} -->
+<p class="eyebrow">Get started</p>
+<h1>The setup wizard</h1>
+<p class="lede">Five steps. Each one either downloads a pinned, verified file or runs one of career-ops' own commands, so you can see exactly what happens.</p>
+
+<h2>1. Welcome</h2>
+<p>A short introduction. Nothing is downloaded until you click <strong>Install everything</strong> on the next step.</p>
+
+<h2>2. Install</h2>
+<table>
+  <thead><tr><th>Item</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Node.js</td><td>Downloads Node v26.15.0 from nodejs.org into the app's own folder and checks it against a SHA-256 built into the app. Your system Node, if any, is never used or changed.</td></tr>
+    <tr><td>git</td><td>Detects git. If it's missing, opens Apple's Command Line Tools installer (macOS) or git-scm.com (Windows).</td></tr>
+    <tr><td>career-ops</td><td>Runs <code>git clone --branch career-ops-v1.41.0</code>, then <code>npm install</code>, <code>npm --prefix web ci</code> and <code>npm --prefix web run build</code>.</td></tr>
+    <tr><td>PDF browser</td><td>Runs <code>playwright install chromium</code> with a progress bar, or offers <strong>Use Google Chrome</strong> (or Edge, Brave, Chromium) if one is installed. See <a href="pdfs.html">PDFs &amp; browsers</a>.</td></tr>
+  </tbody>
+</table>
+<p>Open <strong>Details</strong> under the list to watch the live log.</p>
+
+<h2>3. Your files</h2>
+<p>Choose where career-ops keeps your data. The app creates career-ops' standard folders there and writes career-ops' own <code>.career-ops-data</code> marker, so AI CLI sessions use the same folder. Read more in <a href="your-files.html">Your files</a>.</p>
+
+<h2>4. AI assistant</h2>
+<p>Lists the AI CLIs career-ops supports, with their versions, and marks which one is in use. Claude Code and Codex also show <strong>Signed in</strong> or <strong>Not signed in</strong>. Pick one, and sign in right there if needed. See <a href="ai-assistants.html">AI assistants &amp; sign-in</a>.</p>
+<img src="../assets/img/setup-ai.jpg" alt="The AI assistant step with Claude Code in use and signed in" loading="lazy" width="1400" height="841">
+
+<h2>5. Health check</h2>
+<p>Runs career-ops' own <code>node doctor.mjs --json</code> and shows the result as a checklist. Items marked <strong>To do</strong>, such as adding your CV, are things career-ops will help you with once it opens. Click <strong>Open career-ops</strong> when you're ready.</p>
+
+<h2>Coming back later</h2>
+<p>Open <strong>Setup &amp; Health…</strong> (<kbd>⌘</kbd> <kbd>,</kbd> / <kbd>Ctrl</kbd> <kbd>,</kbd>) at any time to re-check, change your folder or switch AI assistant. <strong>Back to career-ops</strong> returns you to where you were.</p>

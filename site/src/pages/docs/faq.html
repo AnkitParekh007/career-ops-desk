@@ -1,0 +1,34 @@
+<!--meta {"title": "FAQ · career-ops desk docs", "description": "Answers to common questions about career-ops desk.", "layout": "docs", "nav": "docs"} -->
+<p class="eyebrow">Using it</p>
+<h1>FAQ</h1>
+<p class="lede">Quick answers. If yours isn't here, <a href="{{repo}}/issues" rel="noopener">ask on GitHub</a>.</p>
+
+<h2>Is this official career-ops?</h2>
+<p>No. It's an independent, MIT-licensed project that runs career-ops unchanged. It has been <a href="https://github.com/career-ops-hq/career-ops/discussions/8919" rel="noopener">proposed to the career-ops maintainers</a>.</p>
+
+<h2>Does it change how career-ops works?</h2>
+<p>No. You get career-ops' own web interface, with the same features and the same files. The app only installs it, starts it and stops it.</p>
+
+<h2>Which career-ops version does it use?</h2>
+<p>A pinned release, currently <code>career-ops-v1.41.0</code>. Pinning means every install gets a version that's been tested with the app. In-app updates are the next milestone.</p>
+
+<h2>Can I use my existing career-ops folder?</h2>
+<p>Yes. Choose it on the <strong>Your files</strong> step. See <a href="your-files.html">Your files</a>.</p>
+
+<h2>Do I need an AI subscription?</h2>
+<p>You need some AI CLI for scoring and tailoring. Many have free tiers, and career-ops also supports local models. Scanning and the tracker work without one.</p>
+
+<h2>Is my data sent anywhere?</h2>
+<p>Not by the app. career-ops fetches job postings, and your AI CLI talks to its provider, just as they do without the app. See <a href="../privacy.html">Privacy</a>.</p>
+
+<h2>Why the security warning when I open it?</h2>
+<p>The builds aren't code-signed yet. Follow the <a href="install-macos.html">macOS</a> or <a href="install-windows.html">Windows</a> guide.</p>
+
+<h2>Does it work on Linux?</h2>
+<p>Not yet. Tauri supports Linux, so it's possible, but it hasn't been built or tested.</p>
+
+<h2>Why is it 1.6 GB after setup?</h2>
+<p>Node.js (~222 MB), career-ops with its packages and built web UI (~800 MB), and Chromium (~586 MB). Using your own browser for PDFs saves about 586 MB.</p>
+
+<h2>How do I uninstall?</h2>
+<p>See the uninstall section for <a href="install-macos.html#uninstall">macOS</a> or <a href="install-windows.html#uninstall">Windows</a>.</p>

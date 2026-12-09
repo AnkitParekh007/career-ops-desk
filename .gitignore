@@ -9,3 +9,6 @@ graphify-out/
 .claude/
 .graphifyignore
 docs/outreach/
+
+# website build output
+site/dist/
