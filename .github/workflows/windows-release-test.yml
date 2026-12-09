@@ -1,9 +1,12 @@
-# Tests the Windows installer end to end on a clean GitHub-hosted Windows VM:
-# checksum, silent install, Start-menu and uninstall entries, launch, then the
-# whole setup wizard (Install everything -> Your files -> AI -> Health -> open
-# career-ops), screenshots of each step, and a clean uninstall.
-# By default it tests the installer users download from the latest Release;
-# set build_run to test a Desktop build workflow run's artifact instead.
+# Two jobs on clean GitHub-hosted Windows VMs:
+# - installer: the installer users download (latest Release by default, or a
+#   Desktop build run's artifact via build_run): checksum, silent install,
+#   Start-menu and uninstall entries, time to first visible window,
+#   screenshots, stays up, clean uninstall.
+# - wizard: builds this commit with the test-only "e2e" cargo feature (opens
+#   WebView2 DevTools, which release builds never do) and clicks through the
+#   whole setup wizard: Install everything -> Your files -> AI -> Health ->
+#   career-ops' own web UI. Screenshots and wizard.log are uploaded.
 name: Windows release installer test
 
 on:
@@ -21,17 +24,9 @@ permissions:
   actions: read
 
 jobs:
-  test:
+  installer:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: .github/scripts
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Download installer and checksums from the release
         shell: pwsh
         env:
@@ -106,11 +101,6 @@ jobs:
           $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
           # Lets the wizard step below drive the real UI over the DevTools protocol.
           $exe = Get-ChildItem $env:INSTALL_DIR -Filter *.exe | Where-Object Name -notlike 'uninstall*' | Select-Object -First 1
-          # WebView2's per-app override (the env var is ignored because the app passes its own
-          # browser arguments). Only on this throwaway VM: opens DevTools for the wizard step.
-          $key = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name $exe.Name -Value '--remote-debugging-port=9222 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection' -PropertyType String -Force | Out-Null
           "shortcut target: $((New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath)"
           $sw = [Diagnostics.Stopwatch]::StartNew()
           Start-Process $exe.FullName
@@ -138,15 +128,9 @@ jobs:
           "WebView2 processes: $($wv.Count)"
           $browser = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | Select-Object -First 1
           "WebView2 browser command line: $($browser.CommandLine)"
-          "port 9222 listening: $([bool](Get-NetTCPConnection -LocalPort 9222 -State Listen -ErrorAction SilentlyContinue))"
           if (-not ($procs | Where-Object MainWindowTitle)) { throw 'App is running but has no visible window' }
 
-      - name: Click through the setup wizard (Install everything ... Open career-ops)
-        shell: pwsh
-        timeout-minutes: 45
-        run: node .github/scripts/win-wizard-e2e.mjs shots/wizard
-
-      - name: App data written by setup
+      - name: App data written by first launch
         if: always()
         shell: pwsh
         run: |
@@ -175,5 +159,66 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: windows-release-test-screenshots
+          name: windows-installer-screenshots
+          path: shots/
+
+  wizard:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+
+      - name: Build the app with the test-only e2e feature
+        working-directory: app
+        shell: bash
+        run: |
+          npm ci
+          npx tauri build --no-bundle --features e2e
+
+      - name: Start the app
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path app/src-tauri/target/release/career-ops-desk.exe
+          Start-Process $exe
+          Start-Sleep 3
+          if (-not (Get-Process career-ops-desk -ErrorAction SilentlyContinue)) { throw 'App did not start' }
+
+      - name: Click through the setup wizard (Install everything ... career-ops)
+        shell: pwsh
+        timeout-minutes: 45
+        run: node .github/scripts/win-wizard-e2e.mjs shots/wizard
+
+      - name: What setup put on disk
+        if: always()
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:LOCALAPPDATA 'app.careerdesk.desktop'
+          Get-ChildItem $d -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            $mb = [int]((Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB)
+            "{0,8} MB  {1}" -f $mb, $_.Name
+          }
+          Get-ChildItem "$d\logs" -File -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 60 }
+
+      - name: Stop the app
+        if: always()
+        shell: pwsh
+        run: Get-Process career-ops-desk -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: Upload screenshots and wizard log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-wizard-screenshots
           path: shots/

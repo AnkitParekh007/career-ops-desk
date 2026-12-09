@@ -103,7 +103,7 @@ pub fn run() {
         .setup(|app| {
             let nav_app = app.handle().clone();
             let popup_app = app.handle().clone();
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("career-ops desk")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(900.0, 600.0)
@@ -127,8 +127,14 @@ pub fn run() {
                     // target=_blank and window.open: show outside the app.
                     open_external(&popup_app, &url);
                     NewWindowResponse::Deny
-                })
-                .build()?;
+                });
+            // Test builds only (cargo feature "e2e"): expose DevTools so CI can
+            // click through the setup wizard. Keeps wry's default arguments.
+            #[cfg(all(windows, feature = "e2e"))]
+            let builder = builder.additional_browser_args(
+                "--remote-debugging-port=9222 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection",
+            );
+            let window = builder.build()?;
             // Fallback: never leave the window hidden if the load event is missed.
             let fallback = window.clone();
             std::thread::spawn(move || {

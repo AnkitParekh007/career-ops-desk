@@ -9,6 +9,12 @@ license = "MIT"
 name = "career_desk_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Test-only: opens WebView2's DevTools port 9222 so CI can drive the setup
+# wizard (.github/workflows/windows-release-test.yml). Never enabled in
+# release builds or installers.
+e2e = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
