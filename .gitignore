@@ -4,3 +4,8 @@ graphify-out/
 .DS_Store
 .env
 .env.*
+
+# local tooling and personal correspondence (kept on disk, not in git)
+.claude/
+.graphifyignore
+docs/outreach/

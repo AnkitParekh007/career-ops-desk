@@ -3,10 +3,10 @@
 _Last updated: 2026-12-09_
 
 ## State
-- **Milestones:** M0 spike, M1 setup wizard, and M2 (sign-in terminal, Windows Job Object), plus a browser fallback and packaging, are done on macOS arm64. The plan is `reports/Career Ops desktop UI plan.md`.
+- **Milestones:** M0 spike, M1 setup wizard, and M2 (sign-in terminal, Windows Job Object), plus a browser fallback and packaging, are done on macOS arm64. The plan is `docs/research/plan.md`.
 - **Name:** renamed from "Career Desk" to "career-ops desk" at the user's request. **Blocker for public release:** upstream TRADEMARK.md requires written permission for a product name containing "career-ops" (hi@santifer.io).
 - **Identifier:** still `app.careerdesk.desktop`, so existing app data was kept. Changing it moves the 1.6 GB app data folder.
-- **Repo:** not a git repository yet, so there is no SHA.
+- **Repo:** private GitHub repo `AnkitParekh007/career-ops-desk`.
 - **Upstream pin:** `career-ops-v1.41.0` = `22a615dd3907d924bbb2995dbe76f64056a73f2e` (web 0.19.0).
 - **Toolchain:** Rust 1.99.1, Tauri 2.13, portable-pty 0.9, windows-sys 0.60, base64 0.22, @xterm/xterm 5.5.0, @xterm/addon-fit 0.10.0.
 
@@ -27,7 +27,7 @@ _Last updated: 2026-12-09_
 - **`app/ui/index.html`:** "Use <browser>" and "Download instead" buttons, Signed in pills, the "Sign in…" terminal panel, and `accent-color`.
 - **`app/ui/vendor/xterm/` (new):** xterm.js, addon-fit, CSS and LICENSE.
 - **`.github/workflows/desktop-build.yml` (new):** macOS arm64/x64 DMG and Windows x64 NSIS, with optional signing secrets.
-- **Docs:** `app/README.md` and `docs/status/m2-signin-terminal.jpg`.
+- **Docs:** `app/README.md` and `docs/images/signin-terminal.jpg`.
 
 ## Machine state changes
 - **Data folder:** the installed app's data folder moved from the scratch test folder to `~/Documents/career-ops desk`. `settings.json` and the engine `.career-ops-data` marker were updated, and `.env` now holds only `CAREER_OPS_CLI`. The scratch folder was deleted.
