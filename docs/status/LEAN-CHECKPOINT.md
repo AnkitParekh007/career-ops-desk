@@ -95,7 +95,7 @@ _Last updated: 2026-12-09_
 
 ## Website (2026-12-10)
 - Live at https://ankitparekh007.github.io/career-ops-desk/. It is deployed by `.github/workflows/pages.yml` on every push to `site/**`.
-- `site/build.mjs` is a zero-dependency builder. It produces 18 pages: home, download, roadmap, about, privacy, 404, and 12 docs pages. The build fails on broken internal links.
+- (Superseded: removed and replaced by the Next.js site in `site/app/`, see below.) `site/build.mjs` was a zero-dependency builder. It produces 18 pages: home, download, roadmap, about, privacy, 404, and 12 docs pages. The build fails on broken internal links.
 - Checked:
   - Local preview at desktop size (1440×900) and mobile size (375×812).
   - Light and dark themes.
@@ -136,3 +136,8 @@ _Last updated: 2026-12-09_
 - Gallery height now derived from figure width (removed ~240px empty block on mobile).
 - `main { overflow-x: clip }`: fanned gallery caused 429px page width on 375px mobile.
 - Verified: 10 pages x 375/1440, full scroll, no horizontal overflow, all images at natural aspect ratio; link check 935 OK.
+
+## Old HTML / stale URL cleanup (2026-12-10)
+- Old builder (`site/build.mjs`, `site/src/*.html`) already deleted in 3de59ec; removed stale `site/dist/` from .gitignore.
+- Old `.html` page URLs (download.html, about.html, docs/*.html) return 404 live; no repo file, release note, repo homepage or Discussion #8919 links to them. All site URLs in the repo return 200.
+- Kept: `app/ui/index.html` (the desktop app's own UI, not the website).
