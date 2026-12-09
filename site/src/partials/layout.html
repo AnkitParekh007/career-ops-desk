@@ -25,6 +25,7 @@
       var t = localStorage.getItem("cod-theme");
       if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
+      document.documentElement.classList.add("js");
     })();
   </script>
   <script src="{{root}}assets/js/site.js" defer></script>

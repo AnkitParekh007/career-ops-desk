@@ -145,14 +145,14 @@ code, kbd, .mono { font-family: var(--mono); font-size: .86em; }
 }
 
 /* ---------- Reveal-on-scroll system ---------- */
-[data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
-[data-reveal="left"] { transform: translateX(-40px); }
-[data-reveal="right"] { transform: translateX(40px); }
-[data-reveal="scale"] { transform: scale(.94); }
-[data-reveal].in { opacity: 1; transform: none; }
+.js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
+.js [data-reveal="left"] { transform: translateX(-40px); }
+.js [data-reveal="right"] { transform: translateX(40px); }
+.js [data-reveal="scale"] { transform: scale(.94); }
+.js [data-reveal].in { opacity: 1; transform: none; }
 .split-line { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
-.split-line > span { display: inline-block; transform: translateY(105%); transition: transform 1.1s var(--ease); transition-delay: calc(var(--i, 0) * 110ms + 120ms); }
-.in .split-line > span, .split-line.in > span { transform: none; }
+.js .split-line > span { display: inline-block; transform: translateY(105%); transition: transform 1.1s var(--ease); transition-delay: calc(var(--i, 0) * 110ms + 120ms); }
+.js .in .split-line > span, .js .split-line.in > span { transform: none; }
 
 /* ---------- Sections ---------- */
 .section { position: relative; padding: clamp(88px, 12vw, 160px) 0; }
