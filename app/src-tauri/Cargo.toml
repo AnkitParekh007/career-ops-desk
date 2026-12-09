@@ -3,6 +3,7 @@ name = "career-ops-desk"
 version = "0.1.0"
 description = "Desktop app for career-ops"
 edition = "2021"
+license = "MIT"
 
 [lib]
 name = "career_desk_lib"
