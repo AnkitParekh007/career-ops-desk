@@ -105,3 +105,27 @@ _Last updated: 2026-12-09_
   - The 404 page works at any depth.
   - Content stays visible without JavaScript.
 - Open: the download buttons point to `releases/latest`, but no GitHub Release exists yet. Fonts load from Google Fonts, and the privacy page says so.
+
+## First release + React website (2026-12-10)
+- **Release `desk-v0.1.0`** is published at https://github.com/AnkitParekh007/career-ops-desk/releases/tag/desk-v0.1.0. Pushing a `desk-v*` tag runs the new `release` job in `desktop-build.yml`, which uploads three installers and a checksum file under fixed names:
+  - `career-ops-desk-macos-apple-silicon.dmg`
+  - `career-ops-desk-macos-intel.dmg`
+  - `career-ops-desk-windows-x64-setup.exe`
+  - `SHA256SUMS.txt`
+- Release notes come from `.github/release-notes.md`. The website links to `releases/latest/download/<name>`, so it doesn't need updating for each release.
+- Checked: all three `latest/download` links return 200. The Apple silicon DMG matches its checksum, contains `career-ops desk.app` (arm64), and is ad-hoc signed only. The installers are unsigned.
+- The website (`site/`) is now Next.js 16.5.1 + React 19.3.1, exported as static HTML (`output: export`, `basePath /career-ops-desk`, `trailingSlash`). `npm run build` writes `out/` and checks its links (935 OK). `pages.yml` deploys it.
+- SEO:
+  - `lib/site.js` `pageMeta()` gives each page a canonical URL, Open Graph and Twitter tags.
+  - `public/og.png` is the 1200×630 share image.
+  - `app/sitemap.js`, `app/robots.js` and `app/manifest.js` generate the sitemap, robots file and web manifest.
+  - JSON-LD: WebSite (every page), SoftwareApplication + FAQPage (home), BreadcrumbList + TechArticle (docs).
+  - Fonts are self-hosted with next/font, and Mermaid is bundled (no CDN).
+- URLs are now clean, e.g. `/download/` instead of `download.html`. Old `.html` URLs return 404.
+- Checked locally at desktop and mobile sizes:
+  - light and dark themes;
+  - client-side page changes, including scrolling to the top;
+  - the fold, chores, Mermaid, the table of contents and copy buttons;
+  - no console errors.
+- Checked live: every page returns 200, unknown pages return 404, and the download buttons point at the correct files.
+- Next: Windows hands-on test, signing certificates, M3 (in-app updates).
