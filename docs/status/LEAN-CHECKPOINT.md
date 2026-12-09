@@ -141,3 +141,10 @@ _Last updated: 2026-12-09_
 - Old builder (`site/build.mjs`, `site/src/*.html`) already deleted in 3de59ec; removed stale `site/dist/` from .gitignore.
 - Old `.html` page URLs (download.html, about.html, docs/*.html) return 404 live; no repo file, release note, repo homepage or Discussion #8919 links to them. All site URLs in the repo return 200.
 - Kept: `app/ui/index.html` (the desktop app's own UI, not the website).
+
+## Windows release installer test (2026-12-10)
+- New workflow `.github/workflows/windows-release-test.yml` (manual; optional `tag` input). Run 48404309633: all steps passed on Windows Server 2025 (10.0.26100), WebView2 158.
+- Released `career-ops-desk-windows-x64-setup.exe` (desk-v0.1.0): SHA-256 matches SHA256SUMS; NotSigned (expected); silent per-user install in 2s to `%LOCALAPPDATA%\career-ops desk`; Apps & features entry (0.1.0) and Start-menu shortcut present.
+- Launched from Start menu: window "career-ops desk" up at 3/10/25s, ~33 MB, Welcome step renders correctly (screenshots in run artifact). Silent uninstall removes exe, shortcut and uninstall entry; WebView2 cache in `%LOCALAPPDATA%\app.careerdesk.desktop` stays (Tauri default).
+- Observed: ~3s blank white window on cold first launch; Windows menu bar has a single menu titled "career-ops desk".
+- Not covered: the Install step itself (Node/git/career-ops/Playwright download), SmartScreen prompt, Windows 10/11 desktop editions, ARM64.
