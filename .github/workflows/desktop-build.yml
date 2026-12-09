@@ -1,0 +1,151 @@
+# Builds career-ops desk installers for macOS (Apple silicon + Intel) and
+# Windows (x64). Runs on demand and on version tags.
+#
+# Signing is optional. With no secrets set, the build still succeeds and the
+# installers are unsigned (macOS Gatekeeper and Windows SmartScreen will warn).
+# Secrets, all optional:
+#   macOS:   APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD,
+#            APPLE_SIGNING_IDENTITY, and for notarization APPLE_ID,
+#            APPLE_PASSWORD (app-specific password), APPLE_TEAM_ID
+#   Windows: WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD
+name: desktop-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Which installers to build (macOS minutes cost 10x on private repos)
+        type: choice
+        options: [all, windows, macos]
+        default: all
+  push:
+    tags: ["desk-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        shell: bash
+        run: |
+          mac='{"os":"macos-latest","target":"aarch64-apple-darwin","bundles":"app,dmg"},{"os":"macos-latest","target":"x86_64-apple-darwin","bundles":"app,dmg"}'
+          win='{"os":"windows-latest","target":"x86_64-pc-windows-msvc","bundles":"nsis"}'
+          case "${{ inputs.platforms || 'all' }}" in
+            windows) list="$win" ;;
+            macos)   list="$mac" ;;
+            *)       list="$mac,$win" ;;
+          esac
+          echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+
+      - run: npm ci
+
+      # Only export signing variables that are actually set: Tauri treats an
+      # empty APPLE_CERTIFICATE as "sign with this" and would fail.
+      - name: Configure macOS signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -n "${!v}" ]; then
+              { echo "$v<<__EOF__"; echo "${!v}"; echo "__EOF__"; } >> "$GITHUB_ENV"
+            fi
+          done
+
+      - name: Configure Windows signing
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) { Write-Host "No Windows certificate; building unsigned."; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          $conf = @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" } } } | ConvertTo-Json -Depth 5 -Compress
+          "TAURI_SIGN_CONF=$conf" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build
+        shell: bash
+        env:
+          CI: "true"
+        run: |
+          if [ -n "${TAURI_SIGN_CONF:-}" ]; then
+            npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "$TAURI_SIGN_CONF"
+          else
+            npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+          fi
+
+      # Install silently, start the app and make sure it stays up. Then close
+      # it and check nothing it started is left running (Job Object cleanup).
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe" | Select-Object -First 1
+          Write-Host "Installer: $($setup.Name) ($([math]::Round($setup.Length/1MB,1)) MB)"
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'career-ops desk'
+          Get-ChildItem $dir | Format-Table Name, Length
+          $exe = Get-ChildItem $dir -Filter *.exe | Where-Object Name -notlike 'uninstall*' | Select-Object -First 1
+          if (-not $exe) { throw "App exe not found after install" }
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) { throw "App exited early (code $($p.ExitCode))" }
+          $kids = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Select-Object -ExpandProperty Name
+          Write-Host "Running OK. Child processes: $($kids -join ', ')"
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 5
+          $left = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)"
+          if ($left) { throw "Left running after app was killed: $($left.Name -join ', ')" }
+          $logs = Join-Path $env:APPDATA 'app.careerdesk.desktop'
+          if (Test-Path $logs) { Get-ChildItem $logs -Recurse -Filter *.log | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_ -Tail 20 } }
+          Write-Host "Smoke test passed."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: career-ops-desk-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            app/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            app/src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe

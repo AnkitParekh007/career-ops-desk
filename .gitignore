@@ -1,0 +1,6 @@
+# local only: pack rollback backups and generated code graph
+.claude/lean-pack-state.json
+graphify-out/
+.DS_Store
+.env
+.env.*

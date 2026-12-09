@@ -1,0 +1,76 @@
+# Lean checkpoint: career-ops desk
+
+_Last updated: 2026-12-09_
+
+## State
+- **Milestones:** M0 spike, M1 setup wizard, and M2 (sign-in terminal, Windows Job Object), plus a browser fallback and packaging, are done on macOS arm64. The plan is `reports/Career Ops desktop UI plan.md`.
+- **Name:** renamed from "Career Desk" to "career-ops desk" at the user's request. **Blocker for public release:** upstream TRADEMARK.md requires written permission for a product name containing "career-ops" (hi@santifer.io).
+- **Identifier:** still `app.careerdesk.desktop`, so existing app data was kept. Changing it moves the 1.6 GB app data folder.
+- **Repo:** not a git repository yet, so there is no SHA.
+- **Upstream pin:** `career-ops-v1.41.0` = `22a615dd3907d924bbb2995dbe76f64056a73f2e` (web 0.19.0).
+- **Toolchain:** Rust 1.99.1, Tauri 2.13, portable-pty 0.9, windows-sys 0.60, base64 0.22, @xterm/xterm 5.5.0, @xterm/addon-fit 0.10.0.
+
+## Changed files (this round)
+- **Branding:**
+  - `app/ui/index.html` uses career-ops design tokens (brand `#dd7627`, near-black on brand, warm neutrals). No green is left.
+  - New orange icon from `app/icon-source.svg`, regenerated into `app/src-tauri/icons/`.
+  - Name changes in `tauri.conf.json` (productName plus bundle metadata), `Cargo.toml`, `package.json`, `lib.rs` and `provision.rs`.
+  - Default data folder is now `~/Documents/career-ops desk` (`settings.rs`).
+- **`app/src-tauri/src/pty.rs` (new):** PTY session with `term_start`, `term_write`, `term_resize` and `term_stop`; `.cmd` shims run via `cmd.exe /d /c` on Windows.
+- **`app/src-tauri/src/provision.rs`:**
+  - `PLAYWRIGHT_BROWSERS_PATH` removed.
+  - System browser detection mirrors upstream's CANDIDATES; `use_system_browser` writes `CAREER_OPS_BROWSER_AUTODETECT`.
+  - CLI `signed_in` status for claude and codex, plus `login_args` and `find_cli`.
+- **`app/src-tauri/src/proc.rs`:** `tie_to_app` adds a process to a Windows Job Object with KILL_ON_JOB_CLOSE (a no-op on Unix).
+- **`app/src-tauri/src/engine.rs`:** ties the server to the job; adds the `use_system_browser` command.
+- **`app/src-tauri/src/lib.rs`:** registers the PTY state and commands, and stops the PTY on exit.
+- **`app/ui/index.html`:** "Use <browser>" and "Download instead" buttons, Signed in pills, the "Sign in…" terminal panel, and `accent-color`.
+- **`app/ui/vendor/xterm/` (new):** xterm.js, addon-fit, CSS and LICENSE.
+- **`.github/workflows/desktop-build.yml` (new):** macOS arm64/x64 DMG and Windows x64 NSIS, with optional signing secrets.
+- **Docs:** `app/README.md` and `docs/status/m2-signin-terminal.jpg`.
+
+## Machine state changes
+- **Data folder:** the installed app's data folder moved from the scratch test folder to `~/Documents/career-ops desk`. `settings.json` and the engine `.career-ops-data` marker were updated, and `.env` now holds only `CAREER_OPS_CLI`. The scratch folder was deleted.
+- **Chromium 1255:** moved from the app data `ms-playwright` folder to `~/Library/Caches/ms-playwright`.
+- **Windows build target:** `rustup target add x86_64-pc-windows-msvc` was installed.
+- **Stale processes:** two old `generate-pdf --pdf-server` processes (from earlier tests) were stopped.
+
+## Test evidence (measured 2026-12-09, macOS arm64, release `.app`)
+- **Build:** `cargo build --release` has no warnings. The DMG builds with `CI=true npx tauri build --bundles dmg` (4.8 MB); the `.app` is 15 MB.
+- **Branding:** the window, menu and Setup are titled "career-ops desk", with orange buttons, ticks, radios and progress bars.
+- **Relaunch:** setup was not repeated, and the health check passed for data root `~/Documents/career-ops desk` and CLI claude.
+- **Signed-in status:** Claude Code and Codex showed "Signed in", from status-command exit codes and parsing; the output was not logged.
+- **PTY:** the sign-in terminal ran a stand-in CLI.
+  - Colours and the `stty size` of 21×77 came through.
+  - Typed input reached the process, and its exit was reported.
+  - The panel scrolls into view.
+- **Quit with the terminal waiting for input:** no stand-in, `server.mjs` or `next-server` was left.
+- **Browser fallback:** with bundled Chromium 1255 moved aside, Install showed "Use Google Chrome".
+  - The click wrote `CAREER_OPS_BROWSER_AUTODETECT=1`.
+  - Upstream's `resolveBrowserExecutable()` returned Google Chrome (source auto).
+  - Upstream's `generate-pdf.mjs` produced a 1-page PDF of 16.9 KB.
+  - "Download instead" removed the line and kept `CAREER_OPS_CLI`.
+  - Test output and the `pdf-index.tsv` entry were deleted, and Chromium was restored.
+- **Windows code:** the `windows-sys` 0.60 signatures (CreateJobObjectW, SetInformationJobObject, OpenProcess, AssignProcessToJobObject, and the constants) were checked against the crate source. A full `cargo check --target x86_64-pc-windows-msvc` could not run on macOS: aws-lc-sys needs the Windows SDK headers.
+
+## Not covered / blockers
+- **Windows has never been run.** The Job Object, ConPTY, `.cmd` shims and the NSIS installer are written but unverified. The CI workflow is the first real compile; it needs a GitHub repo and the user's OK to push.
+- **Signing:** no Apple Developer ID or Windows code-signing certificate. These are paid and the user's own; the workflow takes them as secrets.
+- **Real sign-in flows** (`claude auth login`, `codex login`) were not run, to avoid touching the user's accounts. Only the stand-in CLI was exercised.
+- **Login-state detection** covers Claude Code and Codex only. Other CLIs show no pill.
+- **PDF helper:** upstream's detached `--pdf-server` can outlive the app on macOS for up to 30 idle minutes, by upstream design.
+- **Crash with the terminal open (macOS kill -9):** not tested. The PTY child should get SIGHUP when the master closes.
+
+## Next task
+1. **Windows build and test:** put the project in a GitHub repo, run `desktop-build`, then do the first run and the crash cleanup on Windows x64.
+2. **Trademark permission** for the name, or a different name, before any public release.
+3. **M3:** engine updates (fetch new upstream tag, rebuild, rollback).
+
+## Token optimization pack (installed 2026-12-10)
+- Source: `~/Desktop/Projects/Developer/tools/claude-optimization-pack`. It was installed from a trimmed copy that left out the pack's `CLAUDE.md`, because those rules are already in the global `~/.claude/CLAUDE.md`. It also left out its checkpoint template, because this file is the authoritative checkpoint.
+- Installed: `.claude/lean-pack/preflight.py`, 8 manual skills (`/lean-preflight`, `/lean-resume`, `/lean-graph`, `/lean-implement`, `/lean-ci`, `/lean-review`, `/lean-checkpoint`, `/lean-usage`) and `.graphifyignore`. The `.graphifyignore` also excludes `app/ui/vendor/`, icons, lockfiles and images.
+- Rollback: run `python3 <pack>/bootstrap.py rollback .` (it uses `.claude/lean-pack-state.json`, which is local only; don't commit it).
+- Graph: `graphify extract . --code-only` (local AST, run with API keys unset) covers 14 files and gives 259 nodes, 490 edges and 14 communities in `graphify-out/` (local only).
+  - `app/ui/index.html` is not indexed, because HTML is not a code type for graphify; use rg for it.
+  - To refresh after code changes, run `graphify update .`.
+- Preflight: no git repo yet, so branch and SHA are null, and no API key is set.

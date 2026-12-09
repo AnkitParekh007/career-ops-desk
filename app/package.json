@@ -1,0 +1,16 @@
+{
+  "name": "career-ops-desk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Desktop app for career-ops",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0"
+  }
+}
