@@ -92,7 +92,7 @@ jobs:
           "INSTALL_DIR=$dir" | Out-File $env:GITHUB_ENV -Append
           "UNINSTALL=$($uninst.UninstallString)" | Out-File $env:GITHUB_ENV -Append
 
-      - name: Launch from the Start menu shortcut, screenshot, check it stays up
+      - name: Launch, time the first visible window, screenshot, check it stays up
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -105,9 +105,13 @@ jobs:
           }
           $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
           # Lets the wizard step below drive the real UI over the DevTools protocol.
+          # Set for this process and the user, so it reaches WebView2 however the app starts.
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '--remote-debugging-port=9222', 'User')
+          $exe = Get-ChildItem $env:INSTALL_DIR -Filter *.exe | Where-Object Name -notlike 'uninstall*' | Select-Object -First 1
+          "shortcut target: $((New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath)"
           $sw = [Diagnostics.Stopwatch]::StartNew()
-          Start-Process $lnk.FullName
+          Start-Process $exe.FullName
           $shown = $null
           while ($sw.Elapsed.TotalSeconds -lt 15) {
             $w = Get-Process | Where-Object { $_.Path -like "$env:INSTALL_DIR*" -and $_.MainWindowTitle }
@@ -130,6 +134,9 @@ jobs:
           }
           $wv = Get-Process msedgewebview2 -ErrorAction SilentlyContinue
           "WebView2 processes: $($wv.Count)"
+          $browser = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | Select-Object -First 1
+          "WebView2 browser command line: $($browser.CommandLine)"
+          "port 9222 listening: $([bool](Get-NetTCPConnection -LocalPort 9222 -State Listen -ErrorAction SilentlyContinue))"
           if (-not ($procs | Where-Object MainWindowTitle)) { throw 'App is running but has no visible window' }
 
       - name: Click through the setup wizard (Install everything ... Open career-ops)
