@@ -105,10 +105,12 @@ jobs:
           }
           $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
           # Lets the wizard step below drive the real UI over the DevTools protocol.
-          # Set for this process and the user, so it reaches WebView2 however the app starts.
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '--remote-debugging-port=9222', 'User')
           $exe = Get-ChildItem $env:INSTALL_DIR -Filter *.exe | Where-Object Name -notlike 'uninstall*' | Select-Object -First 1
+          # WebView2's per-app override (the env var is ignored because the app passes its own
+          # browser arguments). Only on this throwaway VM: opens DevTools for the wizard step.
+          $key = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name $exe.Name -Value '--remote-debugging-port=9222 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection' -PropertyType String -Force | Out-Null
           "shortcut target: $((New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath)"
           $sw = [Diagnostics.Stopwatch]::StartNew()
           Start-Process $exe.FullName
