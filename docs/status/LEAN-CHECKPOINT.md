@@ -90,5 +90,5 @@ _Last updated: 2026-12-09_
 ## Upstream outreach (2026-12-10)
 - Posted Discussion #8919 (Proposals), mentioning @santifer: https://github.com/career-ops-hq/career-ops/discussions/8919. It asks where the app should live (core, plugin or separate project), for permission to use the name and brand colours, and for the preferred first PR.
 - No upstream PR yet. CONTRIBUTING requires an approved issue for features, and in #1522 the maintainer routed desktop apps to Discussions. Wait for the maintainer's answer.
-- Trademark email draft: `docs/outreach/trademark-email-draft.md`, for the user to send to hi@santifer.io.
+- Follow-up + trademark email sent to hi@santifer.io on 2026-12-10 (text in `docs/outreach/trademark-email-draft.md`).
 - LICENSE (MIT) added. Keep the repo private until the naming answer.

@@ -1,4 +1,4 @@
-<!-- Opened in your mail app as a draft on 2026-12-10. To: hi@santifer.io -->
+<!-- Sent from Gmail on 2026-12-10. To: hi@santifer.io -->
 
 **Subject:** Trademark request: career-ops desktop app (Discussion #8919)
 
