@@ -92,3 +92,16 @@ _Last updated: 2026-12-09_
 - No upstream PR yet. CONTRIBUTING requires an approved issue for features, and in #1522 the maintainer routed desktop apps to Discussions. Wait for the maintainer's answer.
 - Follow-up + trademark email sent to hi@santifer.io on 2026-12-10 (text in `docs/outreach/trademark-email-draft.md`).
 - LICENSE (MIT) added. Repo made public 2026-12-10 before the naming answer, at the user's request; rename if the maintainer declines.
+
+## Website (2026-12-10)
+- Live at https://ankitparekh007.github.io/career-ops-desk/. It is deployed by `.github/workflows/pages.yml` on every push to `site/**`.
+- `site/build.mjs` is a zero-dependency builder. It produces 18 pages: home, download, roadmap, about, privacy, 404, and 12 docs pages. The build fails on broken internal links.
+- Checked:
+  - Local preview at desktop size (1440×900) and mobile size (375×812).
+  - Light and dark themes.
+  - Mermaid diagrams on the architecture page.
+  - No horizontal overflow on mobile.
+  - All live URLs return 200.
+  - The 404 page works at any depth.
+  - Content stays visible without JavaScript.
+- Open: the download buttons point to `releases/latest`, but no GitHub Release exists yet. Fonts load from Google Fonts, and the privacy page says so.
