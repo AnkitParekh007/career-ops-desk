@@ -10,5 +10,9 @@ graphify-out/
 .graphifyignore
 docs/outreach/
 
-# website build output
+# website (Next.js)
 site/dist/
+site/out/
+site/.next/
+site/node_modules/
+site/next-env.d.ts

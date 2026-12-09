@@ -12,7 +12,7 @@
 ![macOS | Windows](https://img.shields.io/badge/macOS%20%7C%20Windows-supported-dd7627)
 ![License: MIT](https://img.shields.io/badge/license-MIT-dd7627)
 
-**[Website & docs](https://ankitparekh007.github.io/career-ops-desk/)** · [Download](https://ankitparekh007.github.io/career-ops-desk/download.html) · [Quick start](https://ankitparekh007.github.io/career-ops-desk/docs/)
+**[Website & docs](https://ankitparekh007.github.io/career-ops-desk/)** · [Download](https://ankitparekh007.github.io/career-ops-desk/download/) · [Quick start](https://ankitparekh007.github.io/career-ops-desk/docs/)
 
 <img src="docs/images/main.jpg" width="860" alt="career-ops running inside the career-ops desk window">
 
@@ -281,9 +281,10 @@ Every engine process gets `CAREER_OPS_ROOT` (your data folder), `PLAYWRIGHT_SKIP
 ├── .github/workflows/
 │   └── desktop-build.yml         # macOS + Windows installers, smoke test, optional signing
 │   └── pages.yml                 # builds site/ and deploys it to GitHub Pages
-├── site/                         # website + docs (GitHub Pages), zero-dependency build.mjs
-│   ├── build.mjs
-│   └── src/{pages,partials,assets}
+├── site/                         # website + docs: Next.js (React), static export to GitHub Pages
+│   ├── app/                      # one folder per page; docs/ has its own layout
+│   ├── components/               # Header, Footer, DocsShell, Toc, Mermaid, motion effects
+│   └── lib/site.js               # URLs, docs nav, per-page SEO metadata
 ├── docs/
 │   ├── images/                   # screenshots used here
 │   ├── research/                 # original research + implementation plan

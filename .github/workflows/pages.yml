@@ -1,4 +1,4 @@
-# Builds the website in site/ (zero-dependency Node build) and publishes it
+# Builds the website in site/ (Next.js + React, static export) and publishes it
 # to GitHub Pages at https://ankitparekh007.github.io/career-ops-desk/
 name: pages
 
@@ -25,11 +25,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build site (fails on broken links)
-        run: node site/build.mjs
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        working-directory: site
+        run: npm ci
+      - name: Build static site (fails on broken links)
+        working-directory: site
+        run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: site/out
 
   deploy:
     needs: build
