@@ -43,6 +43,8 @@ body {
   overflow-x: clip;
 }
 img, svg, video { display: block; max-width: 100%; }
+img, video { height: auto; }
+main { overflow-x: clip; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 ::selection { background: var(--brand); color: var(--on-brand); }
@@ -302,8 +304,9 @@ code, kbd, .mono { font-family: var(--mono); font-size: .86em; }
 .card .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-ink); }
 .card .ico svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; }
-.card-feature { display: grid; grid-template-columns: 1fr 1.1fr; gap: 26px; align-items: center; }
+.card-feature { display: grid; grid-template-columns: 1fr 1.35fr; gap: 26px; align-items: center; }
 .card-feature .shot { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); transform: rotate(1.5deg) translateY(10px); transition: transform .8s var(--ease); }
+.card-feature .shot img { width: 100%; aspect-ratio: 6 / 5; object-fit: cover; object-position: left top; }
 .card-feature:hover .shot { transform: rotate(0) translateY(0) scale(1.02); }
 .mini-term { margin-top: 18px; border-radius: 12px; background: #120f0c; color: #e9dfd2; padding: 12px 14px; font: .74rem/1.7 var(--mono); }
 .mini-term .ps { color: var(--brand); }
@@ -332,7 +335,7 @@ code, kbd, .mono { font-family: var(--mono); font-size: .86em; }
 @media (max-width: 980px) { .steps-split { grid-template-columns: 1fr; } .steps-split .sticky-shot { position: relative; top: 0; } }
 
 /* ---------- Gallery fan ---------- */
-.gallery { position: relative; height: clamp(420px, 52vw, 640px); margin-top: 20px; perspective: 1800px; }
+.gallery { position: relative; height: calc(min(760px, 86vw) * .6 + clamp(56px, 9vw, 140px)); margin-top: 20px; perspective: 1800px; }
 .gallery figure { --f: 0; position: absolute; left: 50%; top: 0; width: min(760px, 86vw); margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2); box-shadow: var(--shadow); background: var(--card); transition: transform .2s linear; }
 .gallery figure img { width: 100%; height: auto; }
 .gallery figure:nth-child(1) { transform: translateX(calc(-50% - var(--f) * 30%)) translateY(calc(var(--f) * 40px)) rotate(calc(var(--f) * -7deg)) scale(.86); z-index: 1; }

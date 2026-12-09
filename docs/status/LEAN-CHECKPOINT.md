@@ -129,3 +129,10 @@ _Last updated: 2026-12-09_
   - no console errors.
 - Checked live: every page returns 200, unknown pages return 404, and the download buttons point at the correct files.
 - Next: Windows hands-on test, signing certificates, M3 (in-app updates).
+
+## Site visual audit: screenshots (2026-12-10)
+- Root cause: global `img { max-width:100% }` had no `height:auto`, so React's width/height attrs (1400x841) stretched every screenshot vertically when shrunk. Added `img, video { height:auto }`.
+- Bento feature card: screenshot cropped (6:5, object-fit cover, left-top) and column widened to 1.35fr for legibility.
+- Gallery height now derived from figure width (removed ~240px empty block on mobile).
+- `main { overflow-x: clip }`: fanned gallery caused 429px page width on 375px mobile.
+- Verified: 10 pages x 375/1440, full scroll, no horizontal overflow, all images at natural aspect ratio; link check 935 OK.
