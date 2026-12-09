@@ -86,3 +86,9 @@ _Last updated: 2026-12-09_
   - After a force-kill, no child processes were left.
 - Still untested on Windows: the setup wizard by hand, Node/engine install, the server and Job Object cleanup with the server running, the sign-in terminal and PDFs. These need an interactive Windows machine or VM.
 - Next: download the installer artifact from the run page and click through setup on a real Windows PC.
+
+## Upstream outreach (2026-12-10)
+- Posted Discussion #8919 (Proposals), mentioning @santifer: https://github.com/career-ops-hq/career-ops/discussions/8919. It asks where the app should live (core, plugin or separate project), for permission to use the name and brand colours, and for the preferred first PR.
+- No upstream PR yet. CONTRIBUTING requires an approved issue for features, and in #1522 the maintainer routed desktop apps to Discussions. Wait for the maintainer's answer.
+- Trademark email draft: `docs/outreach/trademark-email-draft.md`, for the user to send to hi@santifer.io.
+- Open: add a LICENSE (MIT) to the repo, as promised in the post. Keep the repo private until the naming answer.
