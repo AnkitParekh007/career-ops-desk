@@ -23,7 +23,8 @@ async function pageTarget() {
   for (let i = 0; i < 90; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      const t = list.find((x) => x.type === "page" && x.webSocketDebuggerUrl);
+      // The app's own page (tauri.localhost), not the about:blank that exists first.
+      const t = list.find((x) => x.type === "page" && x.webSocketDebuggerUrl && /tauri\.localhost/.test(x.url));
       if (t) return t;
     } catch {}
     await sleep(1000);
@@ -97,7 +98,7 @@ async function main() {
   await cdp.send("Page.enable");
 
   // 1. Welcome
-  await waitFor(`!document.querySelector("#wizard")?.classList.contains("hidden")`, 60000, "setup wizard");
+  await waitFor(`(() => { const w = document.querySelector("#wizard"); return !!w && !w.classList.contains("hidden"); })()`, 60000, "setup wizard");
   await shot("welcome");
   await click('section[data-page="welcome"] [data-go="install"]');
 

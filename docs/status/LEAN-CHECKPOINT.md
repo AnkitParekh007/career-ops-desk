@@ -148,3 +148,8 @@ _Last updated: 2026-12-09_
 - Launched from Start menu: window "career-ops desk" up at 3/10/25s, ~33 MB, Welcome step renders correctly (screenshots in run artifact). Silent uninstall removes exe, shortcut and uninstall entry; WebView2 cache in `%LOCALAPPDATA%\app.careerdesk.desktop` stays (Tauri default).
 - Observed: ~3s blank white window on cold first launch; Windows menu bar has a single menu titled "career-ops desk".
 - Not covered: the Install step itself (Node/git/career-ops/Playwright download), SmartScreen prompt, Windows 10/11 desktop editions, ARM64.
+
+## White-flash fix + Windows wizard E2E (2026-12-10, in progress)
+- Fix verified: CI build run 48405431800 (mac x64 + Windows green; arm64 was still queued) opens its window at 3.8s with the Welcome screen fully drawn in the first visible frame (release 0.1.0: 1.2-1.5s, then ~3s blank white). Test run 48407629998, installer job green.
+- WebView2 ignores WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS and the HKCU per-app registry override (wry always passes its own args). Added test-only cargo feature `e2e` (app/src-tauri) that opens DevTools port 9222; never in release builds. The windows-release-test.yml `wizard` job builds with it and runs .github/scripts/win-wizard-e2e.mjs.
+- Driver bugs fixed (picked about:blank target; missing #wizard counted as visible). NEXT: check the wizard job of the latest windows-release-test run; review shots/wizard + wizard.log; fix any real Install-step bug. No release tag cut.

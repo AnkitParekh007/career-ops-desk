@@ -99,7 +99,6 @@ jobs:
             $bmp.Save("shots/$name.png"); $g.Dispose(); $bmp.Dispose(); "screenshot: $name ($($b.Width)x$($b.Height))"
           }
           $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
-          # Lets the wizard step below drive the real UI over the DevTools protocol.
           $exe = Get-ChildItem $env:INSTALL_DIR -Filter *.exe | Where-Object Name -notlike 'uninstall*' | Select-Object -First 1
           "shortcut target: $((New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath)"
           $sw = [Diagnostics.Stopwatch]::StartNew()
