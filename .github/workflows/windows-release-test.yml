@@ -1,0 +1,124 @@
+# Tests the Windows installer that users actually download from a GitHub
+# Release, end to end, on a clean GitHub-hosted Windows VM: checksum, silent
+# install, Start-menu and uninstall entries, launch, screenshots, clean uninstall.
+name: Windows release installer test
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test (blank = latest release)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Download installer and checksums from the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory dl, shots | Out-Null
+          $ghArgs = @('release','download') + ($(if ($env:TAG) { @($env:TAG) } else { @() })) + @('-R', "${{ github.repository }}", '-D', 'dl', '-p', '*windows*', '-p', 'SHA256SUMS.txt')
+          gh @ghArgs
+          Get-ChildItem dl | Format-Table Name, Length
+
+      - name: Verify SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dl -Filter *windows*.exe | Select-Object -First 1
+          $want = (Select-String -Path dl/SHA256SUMS.txt -Pattern $exe.Name).Line.Split(' ')[0]
+          $got = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "want $want`ngot  $got"
+          if ($want -ne $got) { throw 'Checksum mismatch' }
+          $sig = Get-AuthenticodeSignature $exe.FullName
+          "Authenticode: $($sig.Status) (unsigned preview build is expected)"
+          "OS: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version)"
+          $wv = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue
+          "WebView2 runtime: $($wv.pv)"
+
+      - name: Silent install (per-user, as a normal user would get it)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dl -Filter *windows*.exe | Select-Object -First 1
+          $t = Measure-Command { $p = Start-Process $exe.FullName -ArgumentList '/S' -Wait -PassThru; "installer exit code: $($p.ExitCode)"; if ($p.ExitCode -ne 0) { throw 'Installer failed' } }
+          "install took $([int]$t.TotalSeconds)s"
+          $dir = Join-Path $env:LOCALAPPDATA 'career-ops desk'
+          if (-not (Test-Path $dir)) { $dir = (Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Directory -Filter '*career-ops*' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+          if (-not $dir) { throw 'Install folder not found' }
+          "install dir: $dir"
+          Get-ChildItem $dir -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+          $uninst = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+            Get-ItemProperty | Where-Object DisplayName -like '*career-ops*'
+          if (-not $uninst) { throw 'No Apps & features (uninstall) entry' }
+          $uninst | Select-Object DisplayName, DisplayVersion, Publisher, UninstallString | Format-List
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue
+          if (-not $lnk) { throw 'No Start menu shortcut' }
+          "start menu: $($lnk.FullName -join ', ')"
+          "INSTALL_DIR=$dir" | Out-File $env:GITHUB_ENV -Append
+          "UNINSTALL=$($uninst.UninstallString)" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Launch from the Start menu shortcut, screenshot, check it stays up
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("shots/$name.png"); $g.Dispose(); $bmp.Dispose(); "screenshot: $name ($($b.Width)x$($b.Height))"
+          }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Start-Process $lnk.FullName
+          $prev = 0
+          foreach ($s in 3, 10, 25) {
+            Start-Sleep -Seconds ($s - $prev); $prev = $s
+            $procs = Get-Process | Where-Object { $_.Path -like "$env:INSTALL_DIR*" }
+            if (-not $procs) { Shot "crashed-at-${s}s"; throw "App exited within ${s}s" }
+            $win = $procs | Where-Object MainWindowTitle | Select-Object -First 1
+            "t=${s}s procs=$($procs.Count) window='$($win.MainWindowTitle)' ws=$([int](($procs | Measure-Object WorkingSet64 -Sum).Sum/1MB))MB"
+            Shot "app-${s}s"
+          }
+          $wv = Get-Process msedgewebview2 -ErrorAction SilentlyContinue
+          "WebView2 processes: $($wv.Count)"
+          if (-not ($procs | Where-Object MainWindowTitle)) { throw 'App is running but has no visible window' }
+
+      - name: App data written by first launch
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory -ErrorAction SilentlyContinue |
+            Where-Object Name -match 'careerdesk|career-ops' | ForEach-Object { $_.FullName; Get-ChildItem $_.FullName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 40 | ForEach-Object { "  $($_.FullName.Substring($env:USERPROFILE.Length))" } }
+
+      - name: Quit and uninstall silently, confirm nothing is left behind
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-Process | Where-Object { $_.Path -like "$env:INSTALL_DIR*" } | Stop-Process -Force
+          Start-Sleep 2
+          $u = $env:UNINSTALL.Trim('"')
+          $p = Start-Process $u -ArgumentList '/S' -Wait -PassThru
+          "uninstaller exit code: $($p.ExitCode)"
+          Start-Sleep 5   # NSIS uninstaller re-launches itself from %TEMP%
+          if (Test-Path (Join-Path $env:INSTALL_DIR '*.exe')) { Get-ChildItem $env:INSTALL_DIR; throw 'Program files left behind' }
+          $left = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue | Get-ItemProperty | Where-Object DisplayName -like '*career-ops*'
+          if ($left) { throw 'Uninstall entry left behind' }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue
+          if ($lnk) { throw 'Start menu shortcut left behind' }
+          'Uninstall clean'
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-test-screenshots
+          path: shots/
