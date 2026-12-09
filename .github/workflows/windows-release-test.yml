@@ -1,6 +1,9 @@
-# Tests the Windows installer that users actually download from a GitHub
-# Release, end to end, on a clean GitHub-hosted Windows VM: checksum, silent
-# install, Start-menu and uninstall entries, launch, screenshots, clean uninstall.
+# Tests the Windows installer end to end on a clean GitHub-hosted Windows VM:
+# checksum, silent install, Start-menu and uninstall entries, launch, then the
+# whole setup wizard (Install everything -> Your files -> AI -> Health -> open
+# career-ops), screenshots of each step, and a clean uninstall.
+# By default it tests the installer users download from the latest Release;
+# set build_run to test a Desktop build workflow run's artifact instead.
 name: Windows release installer test
 
 on:
@@ -9,22 +12,45 @@ on:
       tag:
         description: Release tag to test (blank = latest release)
         required: false
+      build_run:
+        description: Test this Desktop build run id's Windows artifact instead of a release
+        required: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Download installer and checksums from the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          RUN: ${{ inputs.build_run }}
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory dl, shots | Out-Null
+          if ($env:RUN) {
+            gh run download $env:RUN -R "${{ github.repository }}" -n career-ops-desk-x86_64-pc-windows-msvc -D art
+            $exe = Get-ChildItem art -Recurse -Filter *-setup.exe | Select-Object -First 1
+            Copy-Item $exe.FullName dl/career-ops-desk-windows-x64-setup.exe
+            $h = (Get-FileHash dl/career-ops-desk-windows-x64-setup.exe -Algorithm SHA256).Hash.ToLower()
+            "$h  career-ops-desk-windows-x64-setup.exe" | Out-File dl/SHA256SUMS.txt -Encoding ascii
+            "Testing CI build from run $env:RUN ($($exe.Name))"
+            Get-ChildItem dl | Format-Table Name, Length
+            exit 0
+          }
           $ghArgs = @('release','download') + ($(if ($env:TAG) { @($env:TAG) } else { @() })) + @('-R', "${{ github.repository }}", '-D', 'dl', '-p', '*windows*', '-p', 'SHA256SUMS.txt')
           gh @ghArgs
           Get-ChildItem dl | Format-Table Name, Length
@@ -78,7 +104,21 @@ jobs:
             $bmp.Save("shots/$name.png"); $g.Dispose(); $bmp.Dispose(); "screenshot: $name ($($b.Width)x$($b.Height))"
           }
           $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*career-ops*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
+          # Lets the wizard step below drive the real UI over the DevTools protocol.
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          $sw = [Diagnostics.Stopwatch]::StartNew()
           Start-Process $lnk.FullName
+          $shown = $null
+          while ($sw.Elapsed.TotalSeconds -lt 15) {
+            $w = Get-Process | Where-Object { $_.Path -like "$env:INSTALL_DIR*" -and $_.MainWindowTitle }
+            if ($w) { $shown = $sw.Elapsed.TotalSeconds; break }
+            Start-Sleep -Milliseconds 100
+          }
+          if ($null -eq $shown) { Shot 'no-window'; throw 'No visible window within 15s' }
+          "window first visible after $([math]::Round($shown, 1))s"
+          Shot 'app-first-visible'
+          Start-Sleep -Milliseconds 400
+          Shot 'app-first-visible-plus-0.4s'
           $prev = 0
           foreach ($s in 3, 10, 25) {
             Start-Sleep -Seconds ($s - $prev); $prev = $s
@@ -92,18 +132,24 @@ jobs:
           "WebView2 processes: $($wv.Count)"
           if (-not ($procs | Where-Object MainWindowTitle)) { throw 'App is running but has no visible window' }
 
-      - name: App data written by first launch
+      - name: Click through the setup wizard (Install everything ... Open career-ops)
+        shell: pwsh
+        timeout-minutes: 45
+        run: node .github/scripts/win-wizard-e2e.mjs shots/wizard
+
+      - name: App data written by setup
         if: always()
         shell: pwsh
         run: |
           Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory -ErrorAction SilentlyContinue |
-            Where-Object Name -match 'careerdesk|career-ops' | ForEach-Object { $_.FullName; Get-ChildItem $_.FullName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 40 | ForEach-Object { "  $($_.FullName.Substring($env:USERPROFILE.Length))" } }
+            Where-Object Name -match 'careerdesk|career-ops' | ForEach-Object { $_.FullName; Get-ChildItem $_.FullName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 25 | ForEach-Object { "  $($_.FullName.Substring($env:USERPROFILE.Length))" } }
 
       - name: Quit and uninstall silently, confirm nothing is left behind
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           Get-Process | Where-Object { $_.Path -like "$env:INSTALL_DIR*" } | Stop-Process -Force
+          Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:LOCALAPPDATA\app.careerdesk.desktop*" } | Stop-Process -Force
           Start-Sleep 2
           $u = $env:UNINSTALL.Trim('"')
           $p = Start-Process $u -ArgumentList '/S' -Wait -PassThru

@@ -5,7 +5,7 @@ mod pty;
 mod settings;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::webview::{NewWindowResponse, WebviewWindowBuilder};
+use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewWindowBuilder};
 use tauri::{AppHandle, Manager, Url, WebviewUrl};
 use tauri_plugin_opener::OpenerExt;
 
@@ -107,6 +107,14 @@ pub fn run() {
                 .title("career-ops desk")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(900.0, 600.0)
+                // Stay hidden until the first page has loaded, so a cold
+                // WebView2 start never shows an empty white window.
+                .visible(false)
+                .on_page_load(|w, payload| {
+                    if payload.event() == PageLoadEvent::Finished {
+                        let _ = w.show();
+                    }
+                })
                 .on_navigation(move |url| {
                     if is_internal(url) {
                         true
@@ -121,6 +129,12 @@ pub fn run() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            // Fallback: never leave the window hidden if the load event is missed.
+            let fallback = window.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                let _ = fallback.show();
+            });
             *app.state::<engine::EngineState>().home_url.lock().unwrap() = window.url().ok();
             Ok(())
         })
