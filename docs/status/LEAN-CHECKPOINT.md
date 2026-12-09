@@ -74,3 +74,15 @@ _Last updated: 2026-12-09_
   - `app/ui/index.html` is not indexed, because HTML is not a code type for graphify; use rg for it.
   - To refresh after code changes, run `graphify update .`.
 - Preflight: no git repo yet, so branch and SHA are null, and no API key is set.
+
+## GitHub + first Windows build (2026-12-10)
+- Repo: private `AnkitParekh007/career-ops-desk`, branch `main`, commit `01a43c5` (60 files, scanned for secrets first; graph, pack backups and build output are ignored).
+- Workflow now has a `platforms` input (all / windows / macos) because macOS minutes cost 10x on private repos. It also has a Windows smoke test.
+- Run 48383986760 (Windows only) passed in about 15 minutes:
+  - Rust compile on MSVC, including ConPTY, the Job Object code and windows-sys calls, succeeded.
+  - It produced `career-ops desk_0.1.0_x64-setup.exe` (3.3 MB, unsigned).
+  - The silent install (`/S`) put `career-ops-desk.exe` in `%LOCALAPPDATA%\career-ops desk`.
+  - The app stayed running for 25 seconds; its child process was msedgewebview2.
+  - After a force-kill, no child processes were left.
+- Still untested on Windows: the setup wizard by hand, Node/engine install, the server and Job Object cleanup with the server running, the sign-in terminal and PDFs. These need an interactive Windows machine or VM.
+- Next: download the installer artifact from the run page and click through setup on a real Windows PC.
