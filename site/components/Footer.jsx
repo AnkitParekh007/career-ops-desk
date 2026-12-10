@@ -1,7 +1,10 @@
+"use client";
 import Link from "next/link";
 import { BASE, REPO } from "@/lib/site";
+import { useLang } from "@/lib/i18n";
 
 export default function Footer() {
+  const [, t] = useLang();
   return (
     <footer className="site-footer">
       <div className="wrap">
@@ -11,26 +14,26 @@ export default function Footer() {
               <img src={`${BASE}/assets/img/icon.svg`} alt="" width="34" height="34" />
               <span className="brand-name">career-ops <em>desk</em></span>
             </Link>
-            <p>A desktop home for career-ops. Click through setup, sign in, and get to work without opening a terminal.</p>
+            <p>{t("tagline")}</p>
           </div>
           <nav className="footer-cols" aria-label="Footer">
             <div>
-              <p className="footer-title">Product</p>
-              <Link href="/download/">Download</Link>
-              <Link href="/#features">Features</Link>
-              <Link href="/roadmap/">Roadmap &amp; changelog</Link>
+              <p className="footer-title">{t("product")}</p>
+              <Link href="/download/">{t("download")}</Link>
+              <Link href="/#features">{t("features")}</Link>
+              <Link href="/roadmap/">{t("changelog")}</Link>
             </div>
             <div>
-              <p className="footer-title">Docs</p>
-              <Link href="/docs/">Quick start</Link>
-              <Link href="/docs/troubleshooting/">Troubleshooting</Link>
-              <Link href="/docs/architecture/">Architecture</Link>
+              <p className="footer-title">{t("docs")}</p>
+              <Link href="/docs/">{t("quickStart")}</Link>
+              <Link href="/docs/troubleshooting/">{t("troubleshooting")}</Link>
+              <Link href="/docs/architecture/">{t("architecture")}</Link>
             </div>
             <div>
-              <p className="footer-title">Project</p>
-              <a href={REPO} rel="noopener">Source on GitHub</a>
-              <Link href="/about/">About</Link>
-              <Link href="/privacy/">Privacy</Link>
+              <p className="footer-title">{t("project")}</p>
+              <a href={REPO} rel="noopener">{t("source")}</a>
+              <Link href="/about/">{t("about")}</Link>
+              <Link href="/privacy/">{t("privacy")}</Link>
             </div>
           </nav>
         </div>
@@ -41,7 +44,7 @@ export default function Footer() {
         </p>
         <div className="footer-bottom">
           <span>MIT licence · © 2026 Ankit Parekh</span>
-          <a href="#main" className="to-top">Back to top ↑</a>
+          <a href="#main" className="to-top">{t("backToTop")}</a>
         </div>
       </div>
       <div className="footer-word" aria-hidden="true">desk</div>

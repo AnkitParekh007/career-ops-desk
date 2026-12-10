@@ -35,7 +35,7 @@ export const viewport = {
 };
 
 // Applied before first paint so the saved theme never flashes.
-const themeScript = `(function(){try{var t=localStorage.getItem("cod-theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}document.documentElement.classList.add("js");})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("cod-theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;var l=localStorage.getItem("cod-lang");if(l&&/^(es|fr|de|pt|it|zh|tr)$/.test(l))document.documentElement.lang=l==="zh"?"zh-Hans":l;}catch(e){}document.documentElement.classList.add("js");})();`;
 
 const website = {
   "@context": "https://schema.org",

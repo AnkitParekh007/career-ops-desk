@@ -153,3 +153,10 @@ _Last updated: 2026-12-09_
 - Fix verified: CI build run 48405431800 (mac x64 + Windows green; arm64 was still queued) opens its window at 3.8s with the Welcome screen fully drawn in the first visible frame (release 0.1.0: 1.2-1.5s, then ~3s blank white). Test run 48407629998, installer job green.
 - WebView2 ignores WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS and the HKCU per-app registry override (wry always passes its own args). Added test-only cargo feature `e2e` (app/src-tauri) that opens DevTools port 9222; never in release builds. The windows-release-test.yml `wizard` job builds with it and runs .github/scripts/win-wizard-e2e.mjs.
 - Driver bugs fixed (picked about:blank target; missing #wizard counted as visible). NEXT: check the wizard job of the latest windows-release-test run; review shots/wizard + wizard.log; fix any real Install-step bug. No release tag cut.
+
+## Site header parity with career-ops.org (2026-12-10, main @ f46c28b, uncommitted)
+- Header now has: ⌘K/Ctrl+K and "/" search modal, light/dark segmented switch, language menu (EN ES FR DE PT IT ZH TR), GitHub icon button.
+- Files: site/components/{Header,Footer,ThemeToggle,Search,LangMenu}.jsx, site/lib/i18n.js, site/scripts/build-search.mjs (new; writes out/search-index.json, 92 sections), site/app/site.css, site/app/layout.jsx (sets <html lang> before paint), site/package.json (build runs the index script).
+- Language scope: header, search and footer are translated; page bodies stay English (menu says so).
+- Evidence: `npm run build` OK, link check 975 internal links OK; browser check at 1280px and 375px: search finds "windows smartscreen" and Enter opens /docs/install-windows/#install; German switches nav/footer and html lang=de; dark theme switch works; no console errors from the site.
+- Next: commit + push (needs user OK); optional full page translation.
