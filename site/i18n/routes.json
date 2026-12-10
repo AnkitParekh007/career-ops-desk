@@ -1,0 +1,70 @@
+[
+ {
+  "slug": "about",
+  "path": "/about/"
+ },
+ {
+  "slug": "docs/ai-assistants",
+  "path": "/docs/ai-assistants/"
+ },
+ {
+  "slug": "docs/architecture",
+  "path": "/docs/architecture/"
+ },
+ {
+  "slug": "docs/build-from-source",
+  "path": "/docs/build-from-source/"
+ },
+ {
+  "slug": "docs/faq",
+  "path": "/docs/faq/"
+ },
+ {
+  "slug": "docs/install-macos",
+  "path": "/docs/install-macos/"
+ },
+ {
+  "slug": "docs/install-windows",
+  "path": "/docs/install-windows/"
+ },
+ {
+  "slug": "docs/index",
+  "path": "/docs/"
+ },
+ {
+  "slug": "docs/pdfs",
+  "path": "/docs/pdfs/"
+ },
+ {
+  "slug": "docs/security",
+  "path": "/docs/security/"
+ },
+ {
+  "slug": "docs/setup-wizard",
+  "path": "/docs/setup-wizard/"
+ },
+ {
+  "slug": "docs/troubleshooting",
+  "path": "/docs/troubleshooting/"
+ },
+ {
+  "slug": "docs/your-files",
+  "path": "/docs/your-files/"
+ },
+ {
+  "slug": "download",
+  "path": "/download/"
+ },
+ {
+  "slug": "home",
+  "path": "/"
+ },
+ {
+  "slug": "privacy",
+  "path": "/privacy/"
+ },
+ {
+  "slug": "roadmap",
+  "path": "/roadmap/"
+ }
+]

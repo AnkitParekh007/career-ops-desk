@@ -1,16 +1,20 @@
 {
   "name": "career-ops-desk-site",
   "private": true,
+  "type": "module",
   "version": "1.0.0",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/i18n-registry.mjs",
+    "predev": "node scripts/i18n-registry.mjs",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build && node scripts/build-search.mjs && node scripts/check-links.mjs",
     "start": "npx serve out"
   },
   "dependencies": {
     "mermaid": "^11.17.2",
     "next": "16.5.1",
+    "next-intl": "^4.17.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -1,11 +1,14 @@
 "use client";
+// Language picker: moves to the same page in the chosen language (/es/docs/ ...).
 import { useEffect, useRef, useState } from "react";
-import { LANGS, setLang } from "@/lib/i18n";
+import { useRouter } from "next/navigation";
+import { LOCALES, LOCALE_NAMES, localizePath } from "@/i18n/config";
 
-export default function LangMenu({ lang, t }) {
+export default function LangMenu({ locale, path, t }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const cur = LANGS.find(([c]) => c === lang) ?? LANGS[0];
+  const [name, short] = LOCALE_NAMES[locale];
 
   useEffect(() => {
     if (!open) return;
@@ -25,22 +28,26 @@ export default function LangMenu({ lang, t }) {
     items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
   };
 
+  const choose = (code) => {
+    setOpen(false);
+    try { localStorage.setItem("cod-lang", code); } catch {}
+    if (code !== locale) router.push(localizePath(path, code) + location.hash);
+  };
+
   return (
     <div className="lang" ref={ref}>
-      <button type="button" className="pill-btn lang-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`${t("language")}: ${cur[1]}`} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="pill-btn lang-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`${t("language")}: ${name}`} onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3Z" /></svg>
-        <span>{cur[2]}</span>
+        <span>{short}</span>
         <svg className="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
       {open && (
         <div className="lang-menu" role="menu" aria-label={t("language")} onKeyDown={move}>
-          {LANGS.map(([code, name, short]) => (
-            <button key={code} type="button" role="menuitemradio" aria-checked={code === lang} lang={code}
-              onClick={() => { setLang(code); setOpen(false); }}>
-              <span>{name}</span><span className="lang-code">{short}</span>
+          {LOCALES.map((code) => (
+            <button key={code} type="button" role="menuitemradio" aria-checked={code === locale} lang={code} onClick={() => choose(code)}>
+              <span>{LOCALE_NAMES[code][0]}</span><span className="lang-code">{LOCALE_NAMES[code][1]}</span>
             </button>
           ))}
-          <p className="lang-note">{t("englishOnly")}</p>
         </div>
       )}
     </div>

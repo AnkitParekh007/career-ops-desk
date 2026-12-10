@@ -4,11 +4,13 @@
 // OS-aware download labels. Re-runs on each client-side navigation.
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { useI18n } from "@/lib/i18n";
 
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 export default function SiteEffects() {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   useEffect(() => {
     const ac = new AbortController();
@@ -94,7 +96,7 @@ export default function SiteEffects() {
     const ua = navigator.userAgent;
     const os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : null;
     if (os) {
-      $$("[data-os-label]").forEach((el) => { el.textContent = os === "windows" ? "for Windows" : "for macOS"; });
+      $$("[data-os-label]").forEach((el) => { el.textContent = t(os === "windows" ? "forWindows" : "forMac"); });
       $$(`[data-os-card="${os}"]`).forEach((el) => el.classList.add("me"));
     }
 
@@ -103,7 +105,7 @@ export default function SiteEffects() {
       observers.forEach((o) => o.disconnect());
       rafs.forEach((id) => cancelAnimationFrame(id));
     };
-  }, [pathname]);
+  }, [pathname, t]);
 
   return null;
 }

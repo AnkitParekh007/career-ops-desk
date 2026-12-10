@@ -1,10 +1,10 @@
 "use client";
-import Link from "next/link";
+import Link from "./LocaleLink";
 import { BASE, REPO } from "@/lib/site";
-import { useLang } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 
 export default function Footer() {
-  const [, t] = useLang();
+  const { t } = useI18n();
   return (
     <footer className="site-footer">
       <div className="wrap">

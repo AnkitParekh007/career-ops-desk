@@ -3,9 +3,11 @@
 // section in view.
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 
 export default function Toc() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [active, setActive] = useState(null);
 
@@ -20,8 +22,8 @@ export default function Toc() {
   }, [pathname]);
 
   return (
-    <aside className="docs-toc" aria-label="On this page" hidden={!items.length}>
-      <p className="docs-group-title">On this page</p>
+    <aside className="docs-toc" aria-label={t("onThisPage")} hidden={!items.length}>
+      <p className="docs-group-title">{t("onThisPage")}</p>
       <nav>
         {items.map((t) => (
           <a key={t.id} href={`#${t.id}`} className={[t.sub && "sub", active === t.id && "active"].filter(Boolean).join(" ") || undefined}>{t.text}</a>

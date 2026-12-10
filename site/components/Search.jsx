@@ -1,14 +1,14 @@
 "use client";
-// ⌘K / Ctrl+K site search over out/search-index.json (written by scripts/build-search.mjs).
+// ⌘K / Ctrl+K site search over out/search-index[-<locale>].json (written by scripts/build-search.mjs).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BASE } from "@/lib/site";
 
-let indexPromise = null;
-const loadIndex = () => (indexPromise ??= fetch(`${BASE}/search-index.json`).then((r) => {
+const indexes = {};
+const loadIndex = (locale) => (indexes[locale] ??= fetch(`${BASE}/search-index${locale === "en" ? "" : "-" + locale}.json`).then((r) => {
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
-}).catch((e) => { indexPromise = null; throw e; }));
+}).catch((e) => { delete indexes[locale]; throw e; }));
 
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -20,11 +20,14 @@ function search(index, q) {
     const title = norm(e.t), head = norm(e.h || ""), text = norm(e.x);
     let score = 0;
     for (const term of terms) {
-      const s = (title.includes(term) ? 10 : 0) + (head.includes(term) ? 6 : 0) + (text.includes(term) ? 1 : 0);
+      // Tolerate word endings (desinstalar ~ desinstalación, installing ~ install).
+      const stem = term.length >= 6 ? term.slice(0, -2) : term;
+      const has = (s) => s.includes(term) || s.includes(stem);
+      const s = (title.includes(term) ? 10 : has(title) ? 8 : 0) + (head.includes(term) ? 6 : has(head) ? 5 : 0) + (has(text) ? 1 : 0);
       if (!s) { score = 0; break; }
       score += s;
     }
-    if (score) hits.push({ e, score, at: text.indexOf(terms[0]) });
+    if (score) { const t0 = terms[0], at = text.indexOf(t0); hits.push({ e, score, at: at >= 0 || t0.length < 6 ? at : text.indexOf(t0.slice(0, -2)) }); }
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, 8).map(({ e, at }) => {
     const from = Math.max(0, at - 50);
@@ -40,7 +43,7 @@ function Mark({ text, q }) {
   return parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p));
 }
 
-export default function Search({ t }) {
+export default function Search({ t, locale }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -67,14 +70,14 @@ export default function Search({ t }) {
     opener.current = document.activeElement;
     document.documentElement.classList.add("search-open");
     requestAnimationFrame(() => input.current?.focus());
-    if (!index) {
+    if (!index || index.locale !== locale) {
       setState("loading");
-      loadIndex().then((d) => { setIndex(d); setState("ready"); }).catch(() => setState("error"));
+      loadIndex(locale).then((d) => { setIndex({ locale, d }); setState("ready"); }).catch(() => setState("error"));
     }
     return () => { document.documentElement.classList.remove("search-open"); opener.current?.focus?.(); };
-  }, [open, index]);
+  }, [open, index, locale]);
 
-  const results = useMemo(() => (index ? search(index, q) : []), [index, q]);
+  const results = useMemo(() => (index ? search(index.d, q) : []), [index, q]);
   useEffect(() => setSel(0), [q]);
 
   const go = (r) => { setOpen(false); setQ(""); router.push(r.u + (r.a ? `#${r.a}` : "")); };
